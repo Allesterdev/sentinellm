@@ -364,8 +364,8 @@ Todos los secretos detectados son **redactados automáticamente** y sustituidos 
 
 | Capa     | Método                             | Idiomas            | Cobertura   | Estado |
 | -------- | ---------------------------------- | ------------------ | ----------- | ------ |
-| Regex    | Pattern matching                   | 5 (EN/ES/PT/FR/DE) | 41 patrones | ✅     |
-| Keywords | Puntuación ponderada (95 términos) | 5 (EN/ES/PT/FR/DE) | Sin tildes  | ✅     |
+| Regex    | Pattern matching                   | 5 (EN/ES/PT/FR/DE) | 61 patrones | ✅     |
+| Keywords | Puntuación ponderada (127 términos) | 5 (EN/ES/PT/FR/DE) | Sin tildes  | ✅     |
 | LLM      | Análisis semántico                 | Cualquiera         | N/A         | ✅     |
 
 **Protección Multilingüe**: Detecta ataques en inglés, español, portugués, francés y alemán

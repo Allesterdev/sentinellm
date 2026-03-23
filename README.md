@@ -366,8 +366,8 @@ All detected secrets are **automatically redacted** and replaced with a descript
 
 | Layer    | Method                      | Languages          | Coverage        | Status |
 | -------- | --------------------------- | ------------------ | --------------- | ------ |
-| Regex    | Pattern matching            | 5 (EN/ES/PT/FR/DE) | 41 patterns     | ✅     |
-| Keywords | Weighted scoring (95 terms) | 5 (EN/ES/PT/FR/DE) | Accent-agnostic | ✅     |
+| Regex    | Pattern matching            | 5 (EN/ES/PT/FR/DE) | 61 patterns     | ✅     |
+| Keywords | Weighted scoring (127 terms) | 5 (EN/ES/PT/FR/DE) | Accent-agnostic | ✅     |
 | LLM      | Semantic analysis           | Any                | N/A             | ✅     |
 
 **Multilingual Protection**: Detects attacks in English, Spanish, Portuguese, French, and German
