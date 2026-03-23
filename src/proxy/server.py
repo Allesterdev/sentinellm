@@ -832,11 +832,21 @@ def create_proxy_app(
                     _inject_security_notice(sanitized_body)
                     raw_body = json.dumps(sanitized_body, ensure_ascii=False).encode("utf-8")
                     body = sanitized_body
-                    logger.warning(
-                        "[%s] BODY SANITISED on %s — sensitive values replaced with placeholders, request forwarded to LLM",
-                        timestamp,
-                        request_path,
-                    )
+                    # Only warn on the first occurrence of each secret value;
+                    # subsequent turns that carry the same secret in conversation
+                    # history are silently sanitised at DEBUG level to avoid spam.
+                    if _notify_user_of_redaction:
+                        logger.warning(
+                            "[%s] BODY SANITISED on %s — sensitive values replaced with placeholders, request forwarded to LLM",
+                            timestamp,
+                            request_path,
+                        )
+                    else:
+                        logger.debug(
+                            "[%s] BODY SANITISED on %s — known secret(s) redacted again (already reported)",
+                            timestamp,
+                            request_path,
+                        )
 
                 logger.info(
                     "[%s] INPUT OK on %s (%d messages validated)",
