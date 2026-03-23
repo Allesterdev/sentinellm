@@ -1298,6 +1298,16 @@ def run_proxy(
     """
     import uvicorn
 
+    # Configure application-level logging so that INFO/WARNING messages
+    # from SentineLLM are visible alongside uvicorn's access logs.
+    # uvicorn only configures its own loggers (propagate=False), so
+    # without this the app logger falls back to Python's lastResort
+    # handler which only shows WARNING+ with no timestamp.
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(levelname)s:     %(message)s",
+    )
+
     app = create_proxy_app(target_url=target_url)
 
     print("🛡️  SentineLLM Proxy Server")
