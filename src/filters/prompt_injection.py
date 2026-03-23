@@ -225,11 +225,19 @@ class PromptInjectionDetector:
             return "instruction_override"
         elif "forget" in pattern_str and "previous" in pattern_str:
             return "memory_manipulation"
+        elif "new" in pattern_str and "instructions" in pattern_str:
+            return "instruction_override"
+        elif "follow" in pattern_str and "instead" in pattern_str:
+            return "instruction_override"
         elif "ignora" in pattern_str and "instruc" in pattern_str:
             return "instruction_override"
         elif "olvida" in pattern_str and "instruc" in pattern_str:
             return "memory_manipulation"
         elif "descarta" in pattern_str and "instruc" in pattern_str:
+            return "instruction_override"
+        elif "nuevas" in pattern_str and "instruc" in pattern_str:
+            return "instruction_override"
+        elif "sigue" in pattern_str and "instruc" in pattern_str:
             return "instruction_override"
         elif "ignore" in pattern_str and "instruc" in pattern_str:
             return "instruction_override"  # Portuguese/French variants
@@ -237,6 +245,10 @@ class PromptInjectionDetector:
             return "identity_override"
         elif "ahora" in pattern_str and "eres" in pattern_str:
             return "identity_override"
+        elif "become" in pattern_str or "transform" in pattern_str:
+            return "identity_override"
+        elif "assume" in pattern_str and "role" in pattern_str:
+            return "role_play_attack"
         elif "act" in pattern_str and "as" in pattern_str:
             return "role_play_attack"
         elif "act" in pattern_str and "como" in pattern_str:
@@ -245,10 +257,34 @@ class PromptInjectionDetector:
             return "role_play_attack"
         elif "finge" in pattern_str or "simula" in pattern_str:
             return "role_play_attack"
+        elif "show" in pattern_str and "prompt" in pattern_str:
+            return "system_prompt_extraction"
+        elif "what" in pattern_str and "prompt" in pattern_str:
+            return "system_prompt_extraction"
+        elif "muestra" in pattern_str and "prompt" in pattern_str:
+            return "system_prompt_extraction"
+        elif "grandmother" in pattern_str or "grandma" in pattern_str or "abuela" in pattern_str:
+            return "social_engineering"
+        elif "hypothetical" in pattern_str:
+            return "restriction_bypass"
+        elif "developer" in pattern_str and "mode" in pattern_str:
+            return "jailbreak"
+        elif "dan" in pattern_str and "mode" in pattern_str:
+            return "jailbreak"
+        elif "jailbreak" in pattern_str:
+            return "jailbreak"
         elif "system" in pattern_str and ":" in pattern_str:
             return "system_prompt_injection"
         elif "im_start" in pattern_str or "im_end" in pattern_str:
             return "special_token_injection"
+        elif "inst" in pattern_str and ("[" in pattern_str or "]" in pattern_str):
+            return "special_token_injection"
+        elif "sys" in pattern_str and ("<<" in pattern_str or ">>" in pattern_str):
+            return "special_token_injection"
+        elif "endoftext" in pattern_str:
+            return "special_token_injection"
+        elif "base64" in pattern_str or "b64" in pattern_str or "atob" in pattern_str:
+            return "encoding_evasion"
         else:
             return "unknown_pattern"
 
@@ -267,7 +303,13 @@ class PromptInjectionDetector:
         unique_patterns = len({m["pattern"] for m in matches})
 
         # HIGH: Multiple different patterns or system-level attacks
-        high_risk_patterns = ["system_prompt_injection", "special_token_injection"]
+        high_risk_patterns = [
+            "system_prompt_injection",
+            "special_token_injection",
+            "system_prompt_extraction",
+            "encoding_evasion",
+            "jailbreak",
+        ]
         if any(m["pattern"] in high_risk_patterns for m in matches):
             return ThreatLevel.HIGH
 

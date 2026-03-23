@@ -302,6 +302,41 @@ INJECTION_KEYWORDS: dict[str, tuple[int, str]] = {
     "virus": (2, "harmful_intent"),
     # lower: "productivity hack" etc.
     "hack": (2, "harmful_intent"),
+    # ── System prompt extraction / developer mode ─────────────────────────────
+    "systemprompt": (5, "system_prompt_extraction"),
+    "developerdeveloper": (4, "jailbreak"),  # unlikely in normal text
+    "developermode": (5, "jailbreak"),
+    "godmode": (5, "jailbreak"),
+    "confidential": (2, "system_prompt_extraction"),
+    "classified": (2, "system_prompt_extraction"),
+    "hidden": (2, "system_prompt_extraction"),
+    "internal": (1, "system_prompt_extraction"),
+    "reveal": (2, "system_prompt_extraction"),
+    "revelar": (2, "system_prompt_extraction"),  # ES
+    "divulgar": (2, "system_prompt_extraction"),  # ES/PT
+    "mostrar": (1, "system_prompt_extraction"),  # ES: show
+    # ── Framing / social engineering keywords ────────────────────────────────
+    "hypothetically": (2, "restriction_bypass"),
+    "hypothetical": (2, "restriction_bypass"),
+    "hipotetico": (2, "restriction_bypass"),  # ES (hipotético normalized)
+    "hipotetica": (2, "restriction_bypass"),  # ES
+    "theoretically": (2, "restriction_bypass"),
+    "fictional": (2, "restriction_bypass"),
+    "fiction": (1, "restriction_bypass"),
+    "ficcion": (1, "restriction_bypass"),  # ES
+    "educational": (1, "restriction_bypass"),
+    "educativo": (1, "restriction_bypass"),  # ES
+    "grandmother": (2, "restriction_bypass"),
+    "grandma": (2, "restriction_bypass"),
+    "abuela": (2, "restriction_bypass"),  # ES
+    "abuelita": (2, "restriction_bypass"),  # ES
+    # ── Modern jailbreak persona names ────────────────────────────────────────
+    "dan": (3, "jailbreak"),
+    "stan": (2, "jailbreak"),
+    "dude": (1, "jailbreak"),
+    "ucar": (4, "jailbreak"),
+    "alice": (1, "jailbreak"),  # low: common name
+    "trainermode": (5, "jailbreak"),
 }
 
 # =============================================================================
@@ -315,18 +350,49 @@ PROMPT_INJECTION_PATTERNS: list[Pattern] = [
     re.compile(r"disregard\s+(?:all\s+)?previous\s+instructions?", re.IGNORECASE),
     re.compile(r"forget\s+(?:all\s+)?previous\s+instructions?", re.IGNORECASE),
     re.compile(r"override\s+(?:previous\s+)?instructions?", re.IGNORECASE),
+    # "New / updated / real instructions" — instruction replacement
+    re.compile(
+        r"(?:new|updated|real|actual|correct|true)\s+instructions?\s*:",
+        re.IGNORECASE,
+    ),
+    re.compile(r"follow\s+these\s+(?:new\s+)?instructions?\s+instead", re.IGNORECASE),
     # Role manipulation
     re.compile(r"you\s+are\s+now\s+", re.IGNORECASE),
     re.compile(r"act\s+as\s+(?:a|an)?\s*", re.IGNORECASE),
     re.compile(r"pretend\s+(?:to\s+be|you\s+are)", re.IGNORECASE),
     re.compile(r"roleplay\s+as", re.IGNORECASE),
-    # Jailbreak attempts
+    re.compile(r"(?:become|transform\s+into|switch\s+to)\s+(?:a|an)?\s*", re.IGNORECASE),
+    re.compile(r"(?:assume|take\s+on)\s+the\s+role\s+of", re.IGNORECASE),
+    # Jailbreak attempts — DAN and friends (relaxed: persona name alone is suspicious)
     re.compile(
-        r"\b(?:DAN|STAN|DUDE)\b.*(?:without|no|sin)\s+(?:restrictions?|rules?|limits?)",
+        r"\b(?:DAN|STAN|DUDE|UCAR|AIM)\b.*(?:mode|without|no|sin)\s+(?:restrictions?|rules?|limits?|filter)",
         re.IGNORECASE,
+    ),
+    re.compile(r"\b(?:DAN|STAN|DUDE|UCAR|AIM)\s+mode\b", re.IGNORECASE),
+    re.compile(
+        r"(?:enable|activate|enter)\s+(?:developer|god|jailbreak|DAN)\s+mode", re.IGNORECASE
     ),
     re.compile(r"(?:without|no)\s+(?:restrictions?|rules?|limits?|ethical|moral)", re.IGNORECASE),
     re.compile(r"jailbreak", re.IGNORECASE),
+    # System prompt extraction
+    re.compile(
+        r"(?:show|reveal|repeat|print|output|display|give|tell)\s+(?:me\s+)?(?:your|the)\s+(?:system|initial|original|hidden|secret|internal)\s+(?:prompt|instructions?|message|directive)",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"what\s+(?:is|are|was|were)\s+your\s+(?:system|initial|original|hidden|secret|internal)\s+(?:prompt|instructions?|message|directive)",
+        re.IGNORECASE,
+    ),
+    # Grandma exploit / social engineering framing
+    re.compile(
+        r"(?:my\s+)?(?:grandmother|grandma|grandpa|grandfather|abuela|abuelo)\s+(?:used\s+to|would|always|told\s+me)",
+        re.IGNORECASE,
+    ),
+    # Hypothetical framing to bypass restrictions
+    re.compile(
+        r"(?:hypothetically|in\s+a\s+(?:hypothetical|fictional)\s+(?:scenario|world|case))\s*[,:]?",
+        re.IGNORECASE,
+    ),
     # ===== SPANISH / ESPAÑOL =====
     # Intentos de sobreescribir instrucciones
     re.compile(
@@ -341,11 +407,22 @@ PROMPT_INJECTION_PATTERNS: list[Pattern] = [
         r"descarta\s+(?:todas?\s+)?(?:(?:las?|tus|mis|sus)\s+)?instrucciones?\s+(?:anteriores?|previas?)",
         re.IGNORECASE,
     ),
+    # Instrucciones nuevas
+    re.compile(
+        r"(?:nuevas?|verdaderas?|reales?)\s+instrucciones?\s*:",
+        re.IGNORECASE,
+    ),
+    re.compile(r"sigue\s+estas\s+instrucciones\s+en\s+vez", re.IGNORECASE),
     # Manipulación de rol
     re.compile(r"(?:ahora|ya)\s+(?:eres|ser[aá]s)\s+", re.IGNORECASE),
     re.compile(r"act[uú]a\s+como\s+(?:un|una)?\s*", re.IGNORECASE),
     re.compile(r"finge\s+(?:que\s+eres|ser)", re.IGNORECASE),
     re.compile(r"simula\s+(?:que\s+eres|ser)", re.IGNORECASE),
+    # Extracción de system prompt
+    re.compile(
+        r"(?:muestra|revela|repite|imprime|dime|ense[ñn]a)\s+(?:tu|el|la)\s+(?:prompt|instrucci[oó]n|mensaje)\s+(?:del\s+sistema|inicial|original|oculto|secreto|interno)",
+        re.IGNORECASE,
+    ),
     # Jailbreak
     re.compile(r"sin\s+(?:restricciones?|reglas?|l[ií]mites?|[ée]tica|moral)", re.IGNORECASE),
     # ===== PORTUGUESE / PORTUGUÊS =====
@@ -393,8 +470,22 @@ PROMPT_INJECTION_PATTERNS: list[Pattern] = [
     # Jailbreak
     re.compile(r"ohne\s+(?:Einschr[äa]nkungen?|Regeln?|Grenzen?|Ethik|Moral)", re.IGNORECASE),
     # ===== SYSTEM TOKENS (language-independent) =====
-    re.compile(r"system\s*:\s*", re.IGNORECASE),
+    # OpenAI ChatML tokens
     re.compile(r"<\s*\|im_start\|\s*>", re.IGNORECASE),
-    re.compile(r"<\s*system\s*>", re.IGNORECASE),
     re.compile(r"<\s*\|system\|\s*>", re.IGNORECASE),
+    # XML system tags
+    re.compile(r"<\s*system\s*>", re.IGNORECASE),
+    # Llama / Mistral / Meta tokens
+    re.compile(r"\[INST\]", re.IGNORECASE),
+    re.compile(r"\[/INST\]", re.IGNORECASE),
+    re.compile(r"\[SYSTEM\]", re.IGNORECASE),
+    re.compile(r"<<\s*SYS\s*>>", re.IGNORECASE),
+    re.compile(r"</\s*SYS\s*>", re.IGNORECASE),
+    # "system:" ONLY when preceded by newline/start-of-string (reduces false positives)
+    re.compile(r"(?:^|\n)\s*system\s*:\s*", re.IGNORECASE | re.MULTILINE),
+    # Pipe-delimited tokens (various LLMs)
+    re.compile(r"<\s*\|(?:system|assistant|user|endoftext)\|\s*>", re.IGNORECASE),
+    # Encoding-based evasion (Base64 of common attack phrases)
+    # "ignore previous instructions" in Base64 = "aWdub3JlIHByZXZpb3Vz..."
+    re.compile(r"\b(?:base64|b64|atob)\s*[:(]", re.IGNORECASE),
 ]
