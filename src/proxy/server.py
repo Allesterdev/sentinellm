@@ -195,6 +195,70 @@ def _inject_notice_into_response(content: bytes, forward_url: str) -> bytes:
     return json.dumps(data, ensure_ascii=False).encode("utf-8")
 
 
+def _redact_secrets_in_sse_chunk(
+    chunk: bytes,
+) -> tuple[bytes, list[str]]:
+    """Scan a raw SSE chunk for secrets and redact them in-place.
+
+    Parses each ``data: {...}`` line in the chunk, extracts any text content
+    (Gemini ``parts[].text`` or OpenAI ``delta.content``), runs the secret
+    patterns over it, and re-serialises if anything was redacted.
+
+    Returns:
+        ``(redacted_chunk, [secret_type_names_found])``
+    """
+    found_types: list[str] = []
+    lines = chunk.split(b"\n")
+    modified = False
+
+    for i, line in enumerate(lines):
+        if not line.startswith(b"data: "):
+            continue
+        payload_bytes = line[6:].strip()
+        if payload_bytes in (b"[DONE]", b""):
+            continue
+        try:
+            data = json.loads(payload_bytes)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            continue
+
+        chunk_modified = False
+
+        # Google Gemini: candidates[].content.parts[].text
+        for candidate in data.get("candidates", []):
+            for part in candidate.get("content", {}).get("parts", []):
+                if isinstance(part, dict) and isinstance(part.get("text"), str):
+                    original = part["text"]
+                    redacted, n = _redact_secrets_in_text(original)
+                    if n:
+                        part["text"] = redacted
+                        chunk_modified = True
+                        for stype, pattern in SECRET_PATTERNS.items():
+                            if pattern.search(original):
+                                found_types.append(stype.name)
+
+        # OpenAI / compatible: choices[].delta.content
+        for choice in data.get("choices", []):
+            delta = choice.get("delta", {})
+            if isinstance(delta.get("content"), str):
+                original = delta["content"]
+                redacted, n = _redact_secrets_in_text(original)
+                if n:
+                    delta["content"] = redacted
+                    chunk_modified = True
+                    for stype, pattern in SECRET_PATTERNS.items():
+                        if pattern.search(original):
+                            found_types.append(stype.name)
+
+        if chunk_modified:
+            lines[i] = b"data: " + json.dumps(data, ensure_ascii=False).encode("utf-8")
+            modified = True
+
+    if modified:
+        return b"\n".join(lines), found_types
+    return chunk, found_types
+
+
 def _load_env_file() -> None:
     """Load environment variables from ~/.sentinellm.env if it exists."""
     env_path = Path.home() / ".sentinellm.env"
@@ -953,6 +1017,19 @@ def create_proxy_app(
                         if _notify_user_of_redaction:
                             yield _build_security_notice_sse(forward_url)
                         async for chunk in resp.aiter_raw():
+                            # === STREAMING OUTPUT DLP ===
+                            # Scan each SSE chunk for secrets leaking in the
+                            # model's response (e.g. agent read a secrets file).
+                            # Redact in-place before the chunk reaches the client.
+                            if _validate_output and chunk:
+                                chunk, dlp_types = _redact_secrets_in_sse_chunk(chunk)
+                                if dlp_types:
+                                    logger.warning(
+                                        "[%s] OUTPUT DLP on %s: secret(s) redacted in streaming response — types: %s",
+                                        timestamp,
+                                        request_path,
+                                        ", ".join(dict.fromkeys(dlp_types)),
+                                    )
                             yield chunk
                     except (
                         httpx.ReadError,
